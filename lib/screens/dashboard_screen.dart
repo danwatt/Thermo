@@ -14,6 +14,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  bool _showHidden = false;
+
   @override
   void initState() {
     super.initState();
@@ -52,6 +54,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           title: const Text('Thermostats'),
           actions: [
             IconButton(
+              icon: Icon(_showHidden ? Icons.visibility : Icons.visibility_off),
+              tooltip: _showHidden ? 'Hide hidden thermostats' : 'Show hidden thermostats',
+              onPressed: () {
+                setState(() {
+                  _showHidden = !_showHidden;
+                });
+              },
+            ),
+            IconButton(
               icon: const Icon(Icons.refresh),
               tooltip: 'Reconnect',
               onPressed: () => _connectToHa(),
@@ -69,8 +80,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
-        body: Consumer<HaWebSocketService>(
-        builder: (context, haService, child) {
+        body: Consumer2<HaWebSocketService, SettingsService>(
+        builder: (context, haService, settings, child) {
           if (!haService.isConnected && haService.error.isEmpty) {
             return const Center(
               child: Column(
@@ -114,7 +125,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             );
           }
 
-          if (haService.climates.isEmpty) {
+          final visibleClimates = haService.climates.where((entity) {
+            final isHidden = settings.isHidden(entity.entityId);
+            return _showHidden || !isHidden;
+          }).toList();
+
+          if (visibleClimates.isEmpty) {
             return const Center(
               child: Text(
                 'No thermostats found.',
@@ -128,9 +144,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Tab 1: Cards View
               ListView.builder(
                 padding: const EdgeInsets.all(16),
-                itemCount: haService.climates.length,
+                itemCount: visibleClimates.length,
                 itemBuilder: (context, index) {
-                  final entity = haService.climates[index];
+                  final entity = visibleClimates[index];
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 16.0),
                     child: ThermostatCard(entity: entity),
@@ -139,9 +155,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               // Tab 2: Compact View
               ListView.builder(
-                itemCount: haService.climates.length,
+                itemCount: visibleClimates.length,
                 itemBuilder: (context, index) {
-                  final entity = haService.climates[index];
+                  final entity = visibleClimates[index];
                   return CompactThermostatTile(entity: entity);
                 },
               ),

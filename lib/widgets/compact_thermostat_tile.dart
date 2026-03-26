@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/ha_entity.dart';
 import '../services/ha_websocket_service.dart';
+import '../services/settings_service.dart';
 
 class CompactThermostatTile extends StatelessWidget {
   final HaEntity entity;
@@ -26,9 +27,37 @@ class CompactThermostatTile extends StatelessWidget {
     haService.setTemperatureRange(entity.entityId, entity.targetTempLow, newHigh);
   }
 
+  void _showContextMenu(BuildContext context, Offset position) {
+    final settings = context.read<SettingsService>();
+    final isHidden = settings.isHidden(entity.entityId);
+
+    showMenu(
+      context: context,
+      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
+      items: [
+        PopupMenuItem(
+          value: 'toggle_hide',
+          child: Text(isHidden ? 'Unhide Thermostat' : 'Hide Thermostat'),
+        ),
+      ],
+    ).then((value) {
+      if (value == 'toggle_hide') {
+        settings.toggleHidden(entity.entityId);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final settings = context.watch<SettingsService>();
+    final isHidden = settings.isHidden(entity.entityId);
+
+    return GestureDetector(
+      onSecondaryTapDown: (details) => _showContextMenu(context, details.globalPosition),
+      onLongPressStart: (details) => _showContextMenu(context, details.globalPosition),
+      child: Opacity(
+        opacity: isHidden ? 0.5 : 1.0,
+        child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.2))),
@@ -75,6 +104,8 @@ class CompactThermostatTile extends StatelessWidget {
                 : _buildSingleSetpointControls(context),
           ),
         ],
+      ),
+      ),
       ),
     );
   }

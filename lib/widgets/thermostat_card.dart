@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/ha_entity.dart';
 import '../services/ha_websocket_service.dart';
+import '../services/settings_service.dart';
 
 class ThermostatCard extends StatelessWidget {
   final HaEntity entity;
@@ -36,9 +37,37 @@ class ThermostatCard extends StatelessWidget {
     haService.setFanMode(entity.entityId, mode);
   }
 
+  void _showContextMenu(BuildContext context, Offset position) {
+    final settings = context.read<SettingsService>();
+    final isHidden = settings.isHidden(entity.entityId);
+
+    showMenu(
+      context: context,
+      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
+      items: [
+        PopupMenuItem(
+          value: 'toggle_hide',
+          child: Text(isHidden ? 'Unhide Thermostat' : 'Hide Thermostat'),
+        ),
+      ],
+    ).then((value) {
+      if (value == 'toggle_hide') {
+        settings.toggleHidden(entity.entityId);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final settings = context.watch<SettingsService>();
+    final isHidden = settings.isHidden(entity.entityId);
+
+    return GestureDetector(
+      onSecondaryTapDown: (details) => _showContextMenu(context, details.globalPosition),
+      onLongPressStart: (details) => _showContextMenu(context, details.globalPosition),
+      child: Opacity(
+        opacity: isHidden ? 0.5 : 1.0,
+        child: Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -210,6 +239,8 @@ class ThermostatCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+      ),
       ),
     );
   }
