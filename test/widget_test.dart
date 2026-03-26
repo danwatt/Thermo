@@ -9,11 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:thermo/main.dart';
+import 'package:thermo/services/settings_service.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const ThermoApp());
+    await tester.pumpWidget(ThermoApp(settingsService: SettingsService()));
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);

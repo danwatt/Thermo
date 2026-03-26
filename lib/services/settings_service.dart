@@ -13,11 +13,9 @@ class SettingsService extends ChangeNotifier {
 
   bool get isConfigured => _url != null && _url!.isNotEmpty && _token != null && _token!.isNotEmpty;
 
-  SettingsService() {
-    _loadSettings();
-  }
+  SettingsService();
 
-  Future<void> _loadSettings() async {
+  Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     _url = prefs.getString(_urlKey);
     _token = prefs.getString(_tokenKey);

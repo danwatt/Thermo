@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/settings_service.dart';
 import '../services/ha_websocket_service.dart';
 import '../widgets/thermostat_card.dart';
+import '../widgets/compact_thermostat_tile.dart';
 import 'setup_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -44,23 +45,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Thermostats'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Reconnect',
-            onPressed: () => _connectToHa(),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Thermostats'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Reconnect',
+              onPressed: () => _connectToHa(),
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Logout',
+              onPressed: _logout,
+            ),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.grid_view), text: 'Cards'),
+              Tab(icon: Icon(Icons.list), text: 'Compact'),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: _logout,
-          ),
-        ],
-      ),
-      body: Consumer<HaWebSocketService>(
+        ),
+        body: Consumer<HaWebSocketService>(
         builder: (context, haService, child) {
           if (!haService.isConnected && haService.error.isEmpty) {
             return const Center(
@@ -114,19 +123,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
             );
           }
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: haService.climates.length,
-            itemBuilder: (context, index) {
-              final entity = haService.climates[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
-                child: ThermostatCard(entity: entity),
-              );
-            },
+          return TabBarView(
+            children: [
+              // Tab 1: Cards View
+              ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: haService.climates.length,
+                itemBuilder: (context, index) {
+                  final entity = haService.climates[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: ThermostatCard(entity: entity),
+                  );
+                },
+              ),
+              // Tab 2: Compact View
+              ListView.builder(
+                itemCount: haService.climates.length,
+                itemBuilder: (context, index) {
+                  final entity = haService.climates[index];
+                  return CompactThermostatTile(entity: entity);
+                },
+              ),
+            ],
           );
         },
       ),
+    ),
     );
   }
 }
